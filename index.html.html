@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Almoxarifado — Academia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0f0e; --bg2: #141716; --bg3: #1b1f1d;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
+    --text: #f0ede8; --text2: #9b9890; --text3: #5c5a56;
+    --accent: #b5f03c; --accent2: #8fc42a; --accent-dim: rgba(181,240,60,0.12);
+    --red: #ff5f57; --red-dim: rgba(255,95,87,0.12);
+    --amber: #ffb93e; --amber-dim: rgba(255,185,62,0.12);
+    --green: #3fc87a; --green-dim: rgba(63,200,122,0.1);
+    --radius: 12px; --radius-sm: 8px;
+  }
+  html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
+
+  /* LOGIN */
+  #loginScreen { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: flex; align-items: center; justify-content: center; animation: fadeIn .4s ease; }
+  .login-card { width: 380px; max-width: 94vw; background: var(--bg2); border: 1px solid var(--border2); border-radius: 20px; padding: 2.5rem 2rem; text-align: center; }
+  .login-logo { width: 60px; height: 60px; background: var(--accent-dim); border: 1px solid var(--accent); border-radius: 16px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 26px; }
+  .login-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .login-sub { font-size: 13px; color: var(--text2); margin-bottom: 2rem; }
+  .login-field { margin-bottom: 14px; text-align: left; }
+  .login-field label { display: block; font-size: 11px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .login-field input { width: 100%; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius-sm); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 11px 14px; outline: none; transition: border-color .2s; }
+  .login-field input:focus { border-color: var(--accent); }
+  .login-btn { width: 100%; background: var(--accent); color: #0d0f0e; border: none; border-radius: var(--radius-sm); font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; padding: 12px; cursor: pointer; margin-top: 6px; transition: background .2s, transform .1s; }
+  .login-btn:hover { background: var(--accent2); }
+  .login-btn:active { transform: scale(.98); }
+  .login-error { font-size: 12px; color: var(--red); margin-top: 10px; min-height: 18px; }
+
+  /* DASHBOARD */
+  #dashboard { display: none; min-height: 100vh; }
+  .layout { display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar { width: 230px; flex-shrink: 0; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 1.25rem 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .sidebar-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .sidebar-logo .icon { width: 36px; height: 36px; background: var(--accent-dim); border: 1px solid rgba(181,240,60,0.3); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .sidebar-logo span { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .sidebar-logo small { font-size: 10px; color: var(--text2); font-family: 'DM Sans', sans-serif; font-weight: 400; }
+  .nav-label { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); padding: 0 8px; margin: 10px 0 5px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--radius-sm); font-size: 13px; color: var(--text2); cursor: pointer; transition: background .15s, color .15s; user-select: none; margin-bottom: 2px; }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent); }
+  .nav-item .ni { font-size: 17px; width: 20px; text-align: center; flex-shrink: 0; }
+  .nav-divider { height: 1px; background: var(--border); margin: 10px 0; }
+  .nav-item.danger { color: var(--text3); }
+  .nav-item.danger:hover { background: var(--red-dim); color: var(--red); }
+  .sidebar-bottom { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
+  .user-pill { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: var(--radius-sm); background: var(--bg3); border: 1px solid var(--border); }
+  .user-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-dim); border: 1px solid rgba(181,240,60,0.4); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 12px; font-weight: 500; color: var(--text); }
+  .user-role { font-size: 10px; color: var(--text2); }
+
+  /* MAIN */
+  .main { flex: 1; overflow-y: auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+  .topbar h1 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); }
+  .topbar p { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .date-badge { font-size: 12px; color: var(--text2); background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 12px; }
+  .content { padding: 1.5rem 1.75rem; }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .metric-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; transition: border-color .2s; }
+  .metric-card:hover { border-color: var(--border2); }
+  .mc-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: var(--text2); margin-bottom: 8px; }
+  .mc-value { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; color: var(--text); }
+  .mc-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+  .mc-value.danger { color: var(--red); }
+  .mc-value.warn { color: var(--amber); }
+  .mc-value.ok { color: var(--green); }
+
+  /* ALERTS */
+  .alerts-section { margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 8px; }
+  .alert-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid; font-size: 13px; animation: slideIn .3s ease; }
+  .alert-item.critical { background: var(--red-dim); border-color: rgba(255,95,87,0.25); color: #ffb3af; }
+  .alert-item.warning { background: var(--amber-dim); border-color: rgba(255,185,62,0.25); color: #ffd98a; }
+  .alert-item.clear { background: var(--green-dim); border-color: rgba(63,200,122,0.2); color: #7de0a8; }
+  .alert-item .ai { font-size: 18px; flex-shrink: 0; }
+  .alert-label { font-weight: 500; font-size: 13px; }
+  .alert-desc { font-size: 12px; opacity: .75; margin-top: 2px; }
+
+  /* TOOLBAR */
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .search-wrap { flex: 1; min-width: 200px; position: relative; }
+  .search-wrap input { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 9px 12px 9px 34px; outline: none; transition: border-color .2s; }
+  .search-wrap input:focus { border-color: var(--border2); }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text3); pointer-events: none; }
+  .cat-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cat-btn { font-size: 12px; padding: 6px 13px; background: transparent; border: 1px solid var(--border); border-radius: 20px; color: var(--text2); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background .15s, color .15s, border-color .15s; }
+  .cat-btn:hover { border-color: var(--border2); color: var(--text); }
+  .cat-btn.active { background: var(--accent-dim); border-color: rgba(181,240,60,0.4); color: var(--accent); }
+  .btn-add { background: var(--accent); color: #0d0f0e; border: none; border-radius: var(--radius-sm); font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; padding: 9px 16px; cursor: pointer; white-space: nowrap; transition: background .2s; }
+  .btn-add:hover { background: var(--accent2); }
+
+  /* ADD FORM */
+  .add-form { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; animation: slideIn .3s ease; }
+  .add-form h3 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 1rem; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: var(--text2); margin-bottom: 5px; }
+  .form-group input, .form-group select { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 9px 11px; outline: none; transition: border-color .2s; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+  .form-group select option { background: var(--bg2); }
+  .form-actions { display: flex; gap: 8px; }
+  .btn-save { background: var(--accent); color: #0d0f0e; border: none; border-radius: var(--radius-sm); font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; padding: 9px 18px; cursor: pointer; transition: background .2s; }
+  .btn-save:hover { background: var(--accent2); }
+  .btn-cancel { background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text2); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 9px 16px; cursor: pointer; transition: border-color .2s, color .2s; }
+  .btn-cancel:hover { border-color: var(--border2); color: var(--text); }
+
+  /* TABLE */
+  .table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  thead tr { background: var(--bg3); }
+  th { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background .12s; }
+  tbody tr:hover td { background: var(--bg3); }
+  .prod-name { font-weight: 500; }
+  .prod-cat { font-size: 11px; background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; padding: 3px 9px; color: var(--text2); display: inline-block; white-space: nowrap; }
+  .bar-wrap { width: 72px; background: rgba(255,255,255,0.07); border-radius: 4px; height: 5px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .bar-inner { height: 5px; border-radius: 4px; }
+  .bar-ok { background: var(--green); } .bar-warn { background: var(--amber); } .bar-crit { background: var(--red); }
+  .status-pill { font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; display: inline-block; }
+  .status-pill.ok { background: var(--green-dim); color: var(--green); }
+  .status-pill.warning { background: var(--amber-dim); color: var(--amber); }
+  .status-pill.critical { background: var(--red-dim); color: var(--red); }
+  .qty-text { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; }
+  .price-text { font-size: 12px; color: var(--text2); }
+  .del-btn { background: none; border: none; color: var(--text3); font-size: 15px; cursor: pointer; padding: 4px 6px; border-radius: 6px; transition: color .15s, background .15s; }
+  .del-btn:hover { color: var(--red); background: var(--red-dim); }
+
+  /* CHARTS */
+  .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 1.5rem; }
+  @media (max-width: 780px) { .bottom-grid { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem 1.5rem; }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: .75rem; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .legend-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+  .top-list { display: flex; flex-direction: column; gap: 8px; }
+  .top-row { display: flex; align-items: center; gap: 10px; }
+  .top-rank { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--text3); width: 20px; flex-shrink: 0; }
+  .top-bar-wrap { flex: 1; background: rgba(255,255,255,0.05); border-radius: 4px; height: 28px; overflow: hidden; }
+  .top-bar { height: 100%; border-radius: 4px; display: flex; align-items: center; padding: 0 10px; }
+  .top-bar span { font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-val { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600; color: var(--text2); width: 72px; text-align: right; flex-shrink: 0; }
+
+  /* MODAL OVERLAY */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 150; display: flex; align-items: center; justify-content: center; animation: fadeIn .2s ease; }
+  .modal-box { background: var(--bg2); border: 1px solid var(--border2); border-radius: 18px; padding: 2rem; width: 420px; max-width: 94vw; animation: slideIn .25s ease; }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: .4rem; }
+  .modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 1.5rem; }
+  .modal-field { margin-bottom: 14px; }
+  .modal-field label { display: block; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: var(--text2); margin-bottom: 5px; }
+  .modal-field input { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 11px 13px; outline: none; transition: border-color .2s; }
+  .modal-field input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 1.25rem; }
+  .modal-msg { font-size: 12px; margin-top: 10px; min-height: 18px; }
+  .modal-msg.ok { color: var(--green); }
+  .modal-msg.err { color: var(--red); }
+
+  /* PRINT MODAL */
+  .print-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.25rem; }
+  .print-opt { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); cursor: pointer; transition: border-color .2s, background .2s; }
+  .print-opt:hover { border-color: var(--border2); background: var(--bg3); }
+  .print-opt.selected { border-color: rgba(181,240,60,0.5); background: var(--accent-dim); }
+  .print-opt-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .print-opt-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .print-opt-desc { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  /* PRINT PAGE */
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea { position: fixed; inset: 0; background: #fff; color: #111; padding: 2rem; }
+    .print-header { margin-bottom: 1.5rem; border-bottom: 2px solid #111; padding-bottom: .75rem; }
+    .print-header h2 { font-size: 20px; font-weight: 700; }
+    .print-header p { font-size: 12px; color: #555; margin-top: 4px; }
+    .print-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .print-table th { background: #f0f0f0; padding: 8px 12px; text-align: left; font-weight: 600; border: 1px solid #ccc; }
+    .print-table td { padding: 8px 12px; border: 1px solid #ddd; }
+    .print-table tr:nth-child(even) td { background: #fafafa; }
+    .print-footer { margin-top: 1.5rem; font-size: 11px; color: #777; }
+    .status-crit { color: #c0392b; font-weight: 700; }
+    .status-warn { color: #d68910; font-weight: 600; }
+    .status-ok { color: #1e8449; }
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  @media (max-width: 700px) { .sidebar { display: none; } .content { padding: 1rem; } .topbar { padding: 1rem; } }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">🏋️</div>
+    <div class="login-title">Almoxarifado</div>
+    <p class="login-sub">Acesso restrito — informe suas credenciais</p>
+    <div class="login-field">
+      <label>Usuário</label>
+      <input type="text" id="loginUser" placeholder="usuário" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()" />
+    </div>
+    <div class="login-field">
+      <label>Senha</label>
+      <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()" />
+    </div>
+    <button class="login-btn" onclick="doLogin()">Entrar →</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+      <div class="sidebar-logo">
+        <div class="icon">🏋️</div>
+        <div><span>Academia<br/><small>Almoxarifado</small></span></div>
+      </div>
+
+      <p class="nav-label">Principal</p>
+      <div class="nav-item active" id="nav-overview" onclick="setView('overview',this)">
+        <span class="ni">📊</span> Visão Geral
+      </div>
+      <div class="nav-item" id="nav-products" onclick="setView('products',this)">
+        <span class="ni">📦</span> Produtos
+      </div>
+      <div class="nav-item" id="nav-alerts" onclick="setView('alerts',this)">
+        <span class="ni">🔔</span> Alertas
+        <span id="alertBadge" style="margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;display:none;"></span>
+      </div>
+      <div class="nav-item" id="nav-spend" onclick="setView('spend',this)">
+        <span class="ni">💰</span> Gastos
+      </div>
+
+      <div class="nav-divider"></div>
+      <p class="nav-label">Ferramentas</p>
+
+      <div class="nav-item" onclick="openPrintModal()">
+        <span class="ni">🖨️</span> Imprimir
+      </div>
+      <div class="nav-item" onclick="openSettingsModal()">
+        <span class="ni">⚙️</span> Configurações
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-item danger" onclick="doLogout()">
+        <span class="ni">🚪</span> Sair
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="user-pill">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <div class="user-info">
+            <div class="user-name" id="userName">Admin</div>
+            <div class="user-role">Coordenador</div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- MAIN -->
+    <div class="main">
+      <div class="topbar">
+        <div>
+          <h1 id="viewTitle">Visão Geral</h1>
+          <p id="viewSub">Resumo do almoxarifado</p>
+        </div>
+        <div><span class="date-badge" id="dateDisplay"></span></div>
+      </div>
+
+      <div class="content">
+        <div class="metrics" id="metricsGrid"></div>
+        <div class="alerts-section" id="alertsSection"></div>
+
+        <div class="toolbar">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Buscar produto..." oninput="renderTable()" />
+          </div>
+          <div class="cat-filter" id="catFilter"></div>
+          <button class="btn-add" onclick="toggleForm()">+ Novo produto</button>
+        </div>
+
+        <div class="add-form" id="addForm" style="display:none;">
+          <h3>Cadastrar produto</h3>
+          <div class="form-grid">
+            <div class="form-group"><label>Nome</label><input type="text" id="f_nome" placeholder="Ex: Proteína Whey" /></div>
+            <div class="form-group"><label>Categoria</label>
+              <select id="f_cat"><option>Suplementos</option><option>Limpeza</option><option>Equipamentos</option><option>Papelaria</option><option>Outros</option></select>
+            </div>
+            <div class="form-group"><label>Qtd. atual</label><input type="number" id="f_qty" min="0" placeholder="0" /></div>
+            <div class="form-group"><label>Qtd. mínima</label><input type="number" id="f_min" min="0" placeholder="0" /></div>
+            <div class="form-group"><label>Alerta 7 dias</label><input type="number" id="f_alert" min="0" placeholder="0" /></div>
+            <div class="form-group"><label>Preço unit. (R$)</label><input type="number" id="f_preco" min="0" step="0.01" placeholder="0,00" /></div>
+            <div class="form-group"><label>Gasto mês (R$)</label><input type="number" id="f_gasto" min="0" step="0.01" placeholder="0,00" /></div>
+          </div>
+          <div class="form-actions">
+            <button class="btn-save" onclick="addProduct()">Salvar</button>
+            <button class="btn-cancel" onclick="toggleForm()">Cancelar</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:24%">Produto</th>
+                <th style="width:13%">Categoria</th>
+                <th style="width:12%">Estoque</th>
+                <th style="width:14%">Nível</th>
+                <th style="width:11%">Preço unit.</th>
+                <th style="width:12%">Gasto mês</th>
+                <th style="width:10%">Status</th>
+                <th style="width:4%"></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="bottom-grid">
+          <div class="chart-card">
+            <div class="card-title">Gasto mensal por categoria</div>
+            <div class="legend-row" id="chartLegend"></div>
+            <div style="position:relative;width:100%;height:200px;">
+              <canvas id="gastoChart" role="img" aria-label="Gasto mensal por categoria"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="card-title">Top 5 — maior gasto no mês</div>
+            <div class="top-list" id="topList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIGURAÇÕES / SENHA -->
+<div class="modal-overlay" id="settingsModal" style="display:none;" onclick="if(event.target===this)closeSettings()">
+  <div class="modal-box">
+    <div class="modal-title">⚙️ Configurações</div>
+    <p class="modal-sub">Altere a senha de acesso ao sistema</p>
+    <div class="modal-field">
+      <label>Senha atual</label>
+      <input type="password" id="s_current" placeholder="Digite a senha atual" />
+    </div>
+    <div class="modal-field">
+      <label>Nova senha</label>
+      <input type="password" id="s_new" placeholder="Digite a nova senha" />
+    </div>
+    <div class="modal-field">
+      <label>Confirmar nova senha</label>
+      <input type="password" id="s_confirm" placeholder="Repita a nova senha" />
+    </div>
+    <div class="modal-msg" id="settingsMsg"></div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="changePassword()">Salvar senha</button>
+      <button class="btn-cancel" onclick="closeSettings()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: IMPRIMIR -->
+<div class="modal-overlay" id="printModal" style="display:none;" onclick="if(event.target===this)closePrint()">
+  <div class="modal-box">
+    <div class="modal-title">🖨️ Imprimir relatório</div>
+    <p class="modal-sub">Escolha o tipo de relatório para enviar ao financeiro</p>
+    <div class="print-options">
+      <div class="print-opt selected" id="opt-month" onclick="selectPrint('month')">
+        <span class="print-opt-icon">📋</span>
+        <div>
+          <div class="print-opt-title">Lista completa do mês</div>
+          <div class="print-opt-desc">Todos os produtos com estoque atual, preços e gastos do mês</div>
+        </div>
+      </div>
+      <div class="print-opt" id="opt-missing" onclick="selectPrint('missing')">
+        <span class="print-opt-icon">⚠️</span>
+        <div>
+          <div class="print-opt-title">Apenas produtos faltando</div>
+          <div class="print-opt-desc">Somente itens críticos e com alerta de 7 dias — para solicitação de compra ao financeiro</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="doPrint()">🖨️ Imprimir agora</button>
+      <button class="btn-cancel" onclick="closePrint()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ÁREA DE IMPRESSÃO (invisível na tela) -->
+<div id="printArea" style="display:none;"></div>
+
+<script>
+// ── ESTADO ───────────────────────────────────────────────
+let credentials = { admin: 'academia2024' };
+let currentUser = '';
+let printChoice = 'month';
+
+let products = [
+  { id:1,  nome:'Proteína Whey 1kg',    cat:'Suplementos', qty:8,  min:3, alert:10, preco:89.90, gasto:539.40 },
+  { id:2,  nome:'Creatina 300g',        cat:'Suplementos', qty:12, min:4, alert:6,  preco:45.00, gasto:180.00 },
+  { id:3,  nome:'BCAA 200 caps',        cat:'Suplementos', qty:5,  min:2, alert:7,  preco:62.00, gasto:124.00 },
+  { id:4,  nome:'Detergente 500ml',     cat:'Limpeza',     qty:3,  min:5, alert:8,  preco:4.50,  gasto:27.00  },
+  { id:5,  nome:'Desinfetante 1L',      cat:'Limpeza',     qty:7,  min:4, alert:6,  preco:8.20,  gasto:57.40  },
+  { id:6,  nome:'Papel Toalha (fardo)', cat:'Limpeza',     qty:2,  min:3, alert:5,  preco:32.00, gasto:96.00  },
+  { id:7,  nome:'Sabão em pó 1kg',      cat:'Limpeza',     qty:4,  min:3, alert:6,  preco:15.00, gasto:60.00  },
+  { id:8,  nome:'Caneta azul (cx)',     cat:'Papelaria',   qty:9,  min:2, alert:4,  preco:12.00, gasto:24.00  },
+  { id:9,  nome:'Resma A4 500fls',      cat:'Papelaria',   qty:6,  min:2, alert:4,  preco:28.50, gasto:57.00  },
+  { id:10, nome:'Fita adesiva',         cat:'Papelaria',   qty:1,  min:2, alert:3,  preco:3.80,  gasto:7.60   },
+  { id:11, nome:'Lona de proteção',     cat:'Equipamentos',qty:4,  min:2, alert:3,  preco:75.00, gasto:150.00 },
+  { id:12, nome:'Elástico de treino',   cat:'Equipamentos',qty:15, min:5, alert:8,  preco:22.00, gasto:110.00 },
+];
+let nextId = 13;
+let activeCategory = 'Todos';
+let chartInstance = null;
+
+// ── LOGIN / LOGOUT ────────────────────────────────────────
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError');
+  if (credentials[u] && credentials[u] === p) {
+    currentUser = u;
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    document.getElementById('userAvatar').textContent = u.substring(0,2).toUpperCase();
+    document.getElementById('userName').textContent = u.charAt(0).toUpperCase() + u.slice(1);
+    init();
+  } else {
+    err.textContent = 'Usuário ou senha incorretos.';
+    err.style.animation = 'none';
+    setTimeout(() => { err.style.animation = 'shake .3s'; }, 10);
+  }
+}
+
+function doLogout() {
+  if (!confirm('Deseja sair do sistema?')) return;
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').textContent = '';
+  currentUser = '';
+}
+
+// ── STATUS ────────────────────────────────────────────────
+function getStatus(p) {
+  if (p.qty <= p.min) return 'critical';
+  if (p.qty <= p.alert) return 'warning';
+  return 'ok';
+}
+function statusLabel(s) { return { critical:'Crítico', warning:'Alerta 7d', ok:'Normal' }[s]; }
+
+// ── VIEWS ─────────────────────────────────────────────────
+function setView(v, el) {
+  const titles = { overview:'Visão Geral', products:'Produtos', alerts:'Alertas', spend:'Gastos' };
+  const subs   = { overview:'Resumo do almoxarifado', products:'Lista completa de itens', alerts:'Produtos que precisam de atenção', spend:'Gasto mensal por categoria' };
+  document.getElementById('viewTitle').textContent = titles[v];
+  document.getElementById('viewSub').textContent = subs[v];
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+
+// ── INIT ──────────────────────────────────────────────────
+function init() {
+  document.getElementById('dateDisplay').textContent = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+  refresh();
+}
+
+// ── METRICS ───────────────────────────────────────────────
+function renderMetrics() {
+  const total = products.length;
+  const crit  = products.filter(p => getStatus(p) === 'critical').length;
+  const warn  = products.filter(p => getStatus(p) === 'warning').length;
+  const gasto = products.reduce((a,p) => a + p.gasto, 0);
+  const valor = products.reduce((a,p) => a + p.qty * p.preco, 0);
+  document.getElementById('metricsGrid').innerHTML = `
+    <div class="metric-card"><div class="mc-label">📦 Produtos</div><div class="mc-value">${total}</div><div class="mc-sub">itens cadastrados</div></div>
+    <div class="metric-card"><div class="mc-label">🚨 Crítico</div><div class="mc-value danger">${crit}</div><div class="mc-sub">abaixo do mínimo</div></div>
+    <div class="metric-card"><div class="mc-label">⏰ Alerta</div><div class="mc-value warn">${warn}</div><div class="mc-sub">repor em 7 dias</div></div>
+    <div class="metric-card"><div class="mc-label">💸 Gasto do mês</div><div class="mc-value">R$&nbsp;${gasto.toLocaleString('pt-BR',{minimumFractionDigits:2})}</div><div class="mc-sub">total consumido</div></div>
+    <div class="metric-card"><div class="mc-label">🏦 Valor estoque</div><div class="mc-value">R$&nbsp;${valor.toLocaleString('pt-BR',{minimumFractionDigits:2})}</div><div class="mc-sub">preço × qtd</div></div>`;
+}
+
+// ── ALERTS ────────────────────────────────────────────────
+function renderAlerts() {
+  const crits = products.filter(p => getStatus(p) === 'critical');
+  const warns = products.filter(p => getStatus(p) === 'warning');
+  let html = '';
+  if (!crits.length && !warns.length) {
+    html = `<div class="alert-item clear"><span class="ai">✅</span><div><div class="alert-label">Tudo em ordem</div><div class="alert-desc">Nenhum produto com estoque abaixo do nível de alerta.</div></div></div>`;
+  } else {
+    crits.forEach(p => { html += `<div class="alert-item critical"><span class="ai">🚨</span><div><div class="alert-label">Estoque crítico — ${p.nome}</div><div class="alert-desc">Atual: ${p.qty} unid. | Mínimo: ${p.min} unid. — Repor imediatamente!</div></div></div>`; });
+    warns.forEach(p => { html += `<div class="alert-item warning"><span class="ai">⏰</span><div><div class="alert-label">Aviso: ${p.nome} — reposição em até 7 dias</div><div class="alert-desc">Atual: ${p.qty} unid. | Nível de alerta: ${p.alert} unid. — Programe a compra esta semana.</div></div></div>`; });
+  }
+  document.getElementById('alertsSection').innerHTML = html;
+}
+
+function updateAlertBadge() {
+  const n = products.filter(p => getStatus(p) !== 'ok').length;
+  const b = document.getElementById('alertBadge');
+  b.textContent = n; b.style.display = n > 0 ? 'inline-block' : 'none';
+}
+
+// ── CAT FILTER ────────────────────────────────────────────
+function renderCatFilter() {
+  const cats = ['Todos', ...[...new Set(products.map(p => p.cat))].sort()];
+  document.getElementById('catFilter').innerHTML = cats.map(c =>
+    `<button class="cat-btn${c===activeCategory?' active':''}" onclick="setCategory('${c}',this)">${c}</button>`
+  ).join('');
+}
+
+function setCategory(cat, el) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+// ── TABLE ─────────────────────────────────────────────────
+function renderTable() {
+  const s = document.getElementById('searchInput').value.toLowerCase();
+  const list = products.filter(p => (activeCategory==='Todos'||p.cat===activeCategory) && (p.nome.toLowerCase().includes(s)||p.cat.toLowerCase().includes(s)));
+  document.getElementById('tableBody').innerHTML = list.map(p => {
+    const st = getStatus(p);
+    const pct = Math.min(100, Math.round((p.qty / Math.max(p.alert*1.6,1))*100));
+    const bc = {critical:'bar-crit',warning:'bar-warn',ok:'bar-ok'}[st];
+    return `<tr>
+      <td class="prod-name">${p.nome}</td>
+      <td><span class="prod-cat">${p.cat}</span></td>
+      <td><span class="qty-text">${p.qty}</span> <span class="price-text">unid.</span></td>
+      <td><span class="bar-wrap"><span class="bar-inner ${bc}" style="width:${pct}%"></span></span><span style="font-size:11px;color:var(--text3);">${pct}%</span></td>
+      <td class="price-text">R$ ${p.preco.toFixed(2).replace('.',',')}</td>
+      <td class="price-text">R$ ${p.gasto.toFixed(2).replace('.',',')}</td>
+      <td><span class="status-pill ${st}">${statusLabel(st)}</span></td>
+      <td><button class="del-btn" onclick="deleteProduct(${p.id})" title="Remover">✕</button></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:2rem;">Nenhum produto encontrado.</td></tr>`;
+}
+
+// ── CHART ─────────────────────────────────────────────────
+function renderChart() {
+  const cats = [...new Set(products.map(p => p.cat))].sort();
+  const data = cats.map(c => Math.round(products.filter(p=>p.cat===c).reduce((a,p)=>a+p.gasto,0)));
+  const colors = ['#b5f03c','#3fc87a','#378add','#ffb93e','#ff5f57','#d4537e'];
+  document.getElementById('chartLegend').innerHTML = cats.map((c,i) =>
+    `<div class="legend-item"><span class="legend-dot" style="background:${colors[i%colors.length]}"></span>${c}: R$ ${data[i].toLocaleString('pt-BR')}</div>`
+  ).join('');
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(document.getElementById('gastoChart'), {
+    type:'bar', data:{ labels:cats, datasets:[{ data, backgroundColor:cats.map((_,i)=>colors[i%colors.length]), borderRadius:5, borderSkipped:false }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>` R$ ${ctx.parsed.y.toLocaleString('pt-BR',{minimumFractionDigits:2})}`}}},
+      scales:{ x:{grid:{display:false},ticks:{color:'#5c5a56',font:{size:11}}}, y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#5c5a56',font:{size:10},callback:v=>'R$'+v.toLocaleString('pt-BR')}} }
+    }
+  });
+}
+
+// ── TOP LIST ──────────────────────────────────────────────
+function renderTopList() {
+  const sorted = [...products].sort((a,b)=>b.gasto-a.gasto).slice(0,5);
+  const maxG = sorted[0]?.gasto || 1;
+  const colors = ['#b5f03c','#3fc87a','#378add','#ffb93e','#ff5f57'];
+  document.getElementById('topList').innerHTML = sorted.map((p,i) => {
+    const pct = Math.round((p.gasto/maxG)*100);
+    return `<div class="top-row"><span class="top-rank">#${i+1}</span><div class="top-bar-wrap"><div class="top-bar" style="width:${pct}%;background:${colors[i]}22;"><span style="color:${colors[i]};font-size:12px;font-weight:500;">${p.nome}</span></div></div><span class="top-val">R$ ${p.gasto.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span></div>`;
+  }).join('');
+}
+
+// ── CRUD ──────────────────────────────────────────────────
+function toggleForm() {
+  const f = document.getElementById('addForm');
+  f.style.display = f.style.display==='none' ? 'block' : 'none';
+}
+
+function addProduct() {
+  const nome = document.getElementById('f_nome').value.trim();
+  if (!nome) { alert('Informe o nome do produto.'); return; }
+  products.push({ id:nextId++, nome, cat:document.getElementById('f_cat').value,
+    qty:parseInt(document.getElementById('f_qty').value)||0,
+    min:parseInt(document.getElementById('f_min').value)||0,
+    alert:parseInt(document.getElementById('f_alert').value)||0,
+    preco:parseFloat(document.getElementById('f_preco').value)||0,
+    gasto:parseFloat(document.getElementById('f_gasto').value)||0 });
+  ['f_nome','f_qty','f_min','f_alert','f_preco','f_gasto'].forEach(id => document.getElementById(id).value='');
+  toggleForm(); refresh();
+}
+
+function deleteProduct(id) {
+  if (!confirm('Remover este produto?')) return;
+  products = products.filter(p => p.id !== id); refresh();
+}
+
+function refresh() { renderMetrics(); renderAlerts(); renderCatFilter(); renderTable(); renderChart(); renderTopList(); updateAlertBadge(); }
+
+// ── CONFIGURAÇÕES / SENHA ─────────────────────────────────
+function openSettingsModal() {
+  document.getElementById('s_current').value='';
+  document.getElementById('s_new').value='';
+  document.getElementById('s_confirm').value='';
+  document.getElementById('settingsMsg').textContent='';
+  document.getElementById('settingsMsg').className='modal-msg';
+  document.getElementById('settingsModal').style.display='flex';
+}
+
+function closeSettings() { document.getElementById('settingsModal').style.display='none'; }
+
+function changePassword() {
+  const cur = document.getElementById('s_current').value;
+  const nw  = document.getElementById('s_new').value;
+  const cf  = document.getElementById('s_confirm').value;
+  const msg = document.getElementById('settingsMsg');
+  if (!cur || !nw || !cf) { msg.textContent='Preencha todos os campos.'; msg.className='modal-msg err'; return; }
+  if (credentials[currentUser] !== cur) { msg.textContent='Senha atual incorreta.'; msg.className='modal-msg err'; return; }
+  if (nw.length < 6) { msg.textContent='A nova senha deve ter pelo menos 6 caracteres.'; msg.className='modal-msg err'; return; }
+  if (nw !== cf) { msg.textContent='As senhas não coincidem.'; msg.className='modal-msg err'; return; }
+  credentials[currentUser] = nw;
+  msg.textContent='✅ Senha alterada com sucesso!'; msg.className='modal-msg ok';
+  setTimeout(() => closeSettings(), 1800);
+}
+
+// ── IMPRIMIR ──────────────────────────────────────────────
+function openPrintModal() { selectPrint('month'); document.getElementById('printModal').style.display='flex'; }
+function closePrint() { document.getElementById('printModal').style.display='none'; }
+
+function selectPrint(choice) {
+  printChoice = choice;
+  document.getElementById('opt-month').classList.toggle('selected', choice==='month');
+  document.getElementById('opt-missing').classList.toggle('selected', choice==='missing');
+}
+
+function doPrint() {
+  const now = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+  let list, title, subtitle;
+
+  if (printChoice === 'month') {
+    list = [...products].sort((a,b) => a.cat.localeCompare(b.cat));
+    title = 'Relatório Mensal de Almoxarifado';
+    subtitle = 'Lista completa de produtos — gerado em ' + now;
+  } else {
+    list = products.filter(p => getStatus(p) !== 'ok').sort((a,b) => {
+      const order = {critical:0, warning:1};
+      return order[getStatus(a)] - order[getStatus(b)];
+    });
+    title = 'Solicitação de Compra — Produtos em Falta';
+    subtitle = 'Itens críticos e próximos ao limite de estoque — gerado em ' + now;
+  }
+
+  const totalGasto = list.reduce((a,p) => a+p.gasto, 0);
+
+  const rows = list.map(p => {
+    const st = getStatus(p);
+    const stClass = st==='critical'?'status-crit': st==='warning'?'status-warn':'status-ok';
+    const stTxt = st==='critical'?'CRÍTICO': st==='warning'?'ALERTA 7 DIAS':'Normal';
+    return `<tr>
+      <td>${p.nome}</td>
+      <td>${p.cat}</td>
+      <td style="text-align:center">${p.qty}</td>
+      <td style="text-align:center">${p.min}</td>
+      <td style="text-align:center">${p.alert}</td>
+      <td style="text-align:right">R$ ${p.preco.toFixed(2).replace('.',',')}</td>
+      <td style="text-align:right">R$ ${p.gasto.toFixed(2).replace('.',',')}</td>
+      <td class="${stClass}" style="text-align:center">${stTxt}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('printArea').innerHTML = `
+    <div class="print-header">
+      <h2>🏋️ Academia — ${title}</h2>
+      <p>${subtitle}</p>
+    </div>
+    <table class="print-table">
+      <thead><tr>
+        <th>Produto</th><th>Categoria</th><th>Qtd. Atual</th>
+        <th>Qtd. Mínima</th><th>Alerta</th><th>Preço Unit.</th>
+        <th>Gasto Mês</th><th>Status</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="print-footer">
+      <strong>Total de itens:</strong> ${list.length} &nbsp;|&nbsp;
+      <strong>Gasto total do período:</strong> R$ ${totalGasto.toLocaleString('pt-BR',{minimumFractionDigits:2})} &nbsp;|&nbsp;
+      Gerado por: ${currentUser} em ${now}
+    </div>`;
+
+  document.getElementById('printArea').style.display = 'block';
+  closePrint();
+  setTimeout(() => { window.print(); document.getElementById('printArea').style.display='none'; }, 200);
+}
+</script>
+</body>
+</html>
